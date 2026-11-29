@@ -1,0 +1,12 @@
+.env
+token.txt
+__pycache__/
+*.pyc
+*.pyo
+*.exe
+*.zip
+*.log
+report/scores.json
+report/daily.json
+report/helper_since.json
+report/temp_voice_channels.json
