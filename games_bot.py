@@ -15,8 +15,11 @@ from discord import app_commands
 
 from common import OUT, REST, get_guild_id, load_token
 from community_features import attach_community_handlers
+from moderation import attach_moderation_handlers
+from ranking import attach_ranking_handlers
 from roles_ui import RolesPanel
 from staff_applications import attach_staff_handlers
+from stats_channels import attach_stats_handlers, stats_loop
 from voice_channels import attach_voice_handlers
 
 SCORES = OUT / "scores.json"
@@ -712,6 +715,9 @@ def build_client(gid: int | None) -> discord.Client:
     attach_voice_handlers(client, tree, gid)
     attach_community_handlers(client, gid)
     attach_staff_handlers(client, gid)
+    attach_stats_handlers(client, tree, gid)
+    attach_moderation_handlers(client, tree, gid)
+    attach_ranking_handlers(client, tree, gid)
 
     async def leaderboard_loop():
         """Refresh the records channel when scores change (throttled)."""
@@ -797,6 +803,7 @@ def build_client(gid: int | None) -> discord.Client:
                 print(f"ensure_registered failed: {type(exc).__name__}: {exc}", flush=True)
             DIRTY["v"] = True  # draw the initial leaderboard
             client.loop.create_task(leaderboard_loop())
+            client.loop.create_task(stats_loop(client, gid))
         except Exception as exc:
             print(f"startup failed: {type(exc).__name__}: {exc}", flush=True)
         print("READY", flush=True)

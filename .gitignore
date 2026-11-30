@@ -10,3 +10,7 @@ report/scores.json
 report/daily.json
 report/helper_since.json
 report/temp_voice_channels.json
+report/warns.json
+report/levels.json
+report/stats_channels.json
+report/leaderboard_msg.json
