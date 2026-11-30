@@ -20,9 +20,9 @@ STATE = OUT / "stats_channels.json"
 UPDATE_SECONDS = int(os.environ.get("STATS_UPDATE_SECONDS", "600") or 600)
 
 TEMPLATES = {
-    "all": "All: {n}",
-    "members": "Members: {n}",
-    "bots": "Bots: {n}",
+    "all": "👥・ʙᴄᴇɢᴏ: {n}",
+    "members": "🙋・ᴧюдᴇй: {n}",
+    "bots": "🤖・бᴏᴛᴏʙ: {n}",
 }
 
 DEFAULTS = {
@@ -113,13 +113,16 @@ def attach_stats_handlers(client: discord.Client, tree, gid: int | None) -> None
         if not nums:
             await interaction.followup.send("Не нашёл сервер.", ephemeral=True)
             return
-        await interaction.followup.send(
-            f"**Обновлено**\n"
-            f"▸ Всего: **{nums['all']}**\n"
-            f"▸ Людей: **{nums['members']}**\n"
-            f"▸ Ботов: **{nums['bots']}**",
-            ephemeral=True,
+        embed = discord.Embed(
+            title="📊 Статистика сервера",
+            description="Счётчики в названиях каналов обновлены.",
+            colour=discord.Colour.blurple(),
         )
+        embed.add_field(name="👥 Всего", value=f"**{nums['all']}**", inline=True)
+        embed.add_field(name="🙋 Людей", value=f"**{nums['members']}**", inline=True)
+        embed.add_field(name="🤖 Ботов", value=f"**{nums['bots']}**", inline=True)
+        embed.set_footer(text=f"Автообновление раз в {UPDATE_SECONDS // 60} минут")
+        await interaction.followup.send(embed=embed, ephemeral=True)
 
     # on_ready принадлежит games_bot, поэтому просто отдаём наружу функцию запуска
     client._stats_update_once = lambda: update_once(client, gid)  # type: ignore[attr-defined]

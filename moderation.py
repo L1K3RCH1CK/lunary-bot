@@ -216,6 +216,54 @@ def attach_moderation_handlers(client: discord.Client, tree, gid: int | None) ->
         await interaction.response.send_message(
             f"⛔ **{member.display_name}** забанен.\n▸ Причина: {reason}")
 
+    @tree.command(name="разбан", description="Разбанить пользователя по ID")
+    @app_commands.describe(user="Пользователь или его ID",
+                           reason="Причина снятия бана")
+    @app_commands.default_permissions(ban_members=True)
+    async def unban_cmd(interaction: discord.Interaction, user: discord.User,
+                        reason: str = "без причины") -> None:
+        if not isinstance(interaction.user, discord.Member) or \
+                not interaction.user.guild_permissions.ban_members:
+            await _deny(interaction, "Нужно право «Банить участников».")
+            return
+        try:
+            await interaction.guild.unban(user, reason=f"{interaction.user}: {reason}")
+        except discord.NotFound:
+            await _deny(interaction, "Этот пользователь не в бане — проверить ID.")
+            return
+        except discord.HTTPException as exc:
+            await _deny(interaction, f"Discord отклонил разбан: {exc.status}")
+            return
+        await interaction.response.send_message(
+            f"✅ **{user}** разбанен.\n▸ Причина: {reason}",
+            allowed_mentions=discord.AllowedMentions.none())
+        try:
+            await user.send(f"Твой бан на сервере **{interaction.guild.name}** снят.\n"
+                            f"Причина: {reason}")
+        except discord.HTTPException:
+            pass
+
+    @tree.command(name="размут", description="Снять тайм-аут с участника")
+    @app_commands.describe(member="С кого снять тайм-аут", reason="Причина")
+    @app_commands.default_permissions(moderate_members=True)
+    async def unmute_cmd(interaction: discord.Interaction, member: discord.Member,
+                         reason: str = "без причины") -> None:
+        error = _guard(interaction, member, "moderate_members")
+        if error:
+            await _deny(interaction, error)
+            return
+        if not member.is_timed_out():
+            await _deny(interaction, f"У **{member.display_name}** нет тайм-аута.")
+            return
+        try:
+            await member.timeout(None, reason=f"{interaction.user}: {reason}")
+        except discord.HTTPException as exc:
+            await _deny(interaction, f"Discord отклонил снятие тайм-аута: {exc.status}")
+            return
+        await interaction.response.send_message(
+            f"🔊 С **{member.display_name}** снят тайм-аут.\n▸ Причина: {reason}",
+            allowed_mentions=discord.AllowedMentions.none())
+
     @tree.command(name="очистить", description="Удалить последние сообщения в канале")
     @app_commands.describe(count="Сколько сообщений удалить (1–200)",
                            member="Только сообщения этого участника")
